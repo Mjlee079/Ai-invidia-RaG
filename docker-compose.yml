@@ -1,0 +1,51 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: data_warehouse_postgres
+    environment:
+      POSTGRES_DB: rag_warehouse
+      POSTGRES_USER: warehouse_user
+      POSTGRES_PASSWORD: warehouse_pass
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./sql/schemas.sql:/docker-entrypoint-initdb.d/01-schemas.sql
+      - ./sql/etl_functions.sql:/docker-entrypoint-initdb.d/02-etl_functions.sql
+      - ./sql/views.sql:/docker-entrypoint-initdb.d/03-views.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U warehouse_user -d rag_warehouse"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  streamlit:
+    build:
+      context: .
+      dockerfile: Dockerfile.streamlit
+    container_name: rag_streamlit_app
+    ports:
+      - "8501:8501"
+    environment:
+      DATABASE_URL: postgresql://warehouse_user:warehouse_pass@postgres:5432/rag_warehouse
+      NVIDIA_API_KEY: ${NVIDIA_API_KEY}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  etl_pipeline:
+    build:
+      context: .
+      dockerfile: Dockerfile.etl
+    container_name: etl_runner
+    environment:
+      DATABASE_URL: postgresql://warehouse_user:warehouse_pass@postgres:5432/rag_warehouse
+      NVIDIA_API_KEY: ${NVIDIA_API_KEY}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres_data:

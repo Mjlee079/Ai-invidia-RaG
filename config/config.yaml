@@ -1,0 +1,48 @@
+# RAG AI Data Warehouse Configuration
+
+database:
+  host: "localhost"
+  port: 5432
+  name: "rag_warehouse"
+  user: "warehouse_user"
+  password: "warehouse_pass"
+  # Connection pool settings
+  pool_size: 10
+  max_overflow: 20
+
+nvidia:
+  api_key: "${NVIDIA_API_KEY}"
+  embedding_model: "NV-Embed-QA"
+  llm_model: "nvidia/llama-3.1-nemotron-70b-instruct"
+  base_url: "https://integrate.api.nvidia.com/v1"
+
+etl:
+  batch_size: 100
+  parallel_workers: 4
+  retry_count: 3
+  retry_delay_seconds: 5
+  checkpoint_enabled: true
+
+rag:
+  chunk_size: 1000
+  chunk_overlap: 200
+  top_k: 5
+  temperature: 0.3
+  max_tokens: 1024
+  rerank_enabled: true
+  rerank_top_k: 5
+
+vector_store:
+  index_type: "ivfflat"
+  lists: 100
+  dimension: 1536
+
+logging:
+  level: "INFO"
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  file: "logs/pipeline.log"
+
+monitoring:
+  metrics_enabled: true
+  metrics_port: 9090
+  health_check_interval: 30
